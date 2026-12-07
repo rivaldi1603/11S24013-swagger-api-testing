@@ -1,0 +1,17 @@
+{
+  "name": "swagger-api-testing-practicum",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Starter API CRUD Movies untuk praktikum Swagger UI dan OpenAPI 3.0",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test:api": "node scripts/smoke-test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "js-yaml": "^4.1.0",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

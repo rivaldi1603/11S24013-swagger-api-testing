@@ -1,0 +1,39 @@
+name: Movies API Smoke Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Start API server
+        run: |
+          npm start > server.log 2>&1 &
+          for attempt in {1..20}; do
+            if curl --silent --fail http://127.0.0.1:3000/health; then
+              echo "API is ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat server.log
+          echo "API did not start in time"
+          exit 1
+
+      - name: Run API smoke tests
+        run: npm run test:api

@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: Movies API - Praktikum Swagger
+  version: 1.0.0
+  description: |
+    API sederhana untuk latihan API testing. Seluruh endpoint /api membutuhkan
+    Authorization Bearer token. Data disimpan di memori untuk kebutuhan praktikum.
+servers:
+  - url: http://localhost:3000
+    description: Server lokal praktikum
+
+tags:
+  - name: Health
+    description: Pemeriksaan kondisi server
+  - name: Movies
+    description: Operasi CRUD data film
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Memeriksa apakah server berjalan
+      security: []
+      responses:
+        '200':
+          description: Server aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  message: { type: string, example: Movies API is running. }
+
+  /api/movies:
+    get:
+      tags: [Movies]
+      summary: Mengambil seluruh film
+      responses:
+        '200':
+          description: Daftar film berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movie'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Movies]
+      summary: Menambahkan film baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovieInput'
+            example:
+              title: The Matrix
+              director: The Wachowskis
+              genre: Science Fiction
+              releaseYear: 1999
+              rating: 8.7
+      responses:
+        '201':
+          description: Film berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/movies/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID film yang ingin diakses
+        schema:
+          type: string
+        example: '101'
+
+    get:
+      tags: [Movies]
+      summary: Mengambil detail film berdasarkan ID
+      responses:
+        '200':
+          description: Detail film ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Movies]
+      summary: Mengganti seluruh data film
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovieInput'
+            example:
+              title: The Matrix Reloaded
+              director: The Wachowskis
+              genre: Science Fiction
+              releaseYear: 2003
+              rating: 7.2
+      responses:
+        '200':
+          description: Film berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Movies]
+      summary: Memperbarui sebagian data film
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoviePatch'
+            example:
+              rating: 9.0
+      responses:
+        '200':
+          description: Sebagian data film berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Movies]
+      summary: Menghapus film berdasarkan ID
+      responses:
+        '200':
+          description: Film berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Token
+      description: Masukkan token praktikum tanpa awalan kata Bearer.
+
+  schemas:
+    Movie:
+      type: object
+      required: [id, title, director, genre, releaseYear, rating]
+      properties:
+        id:
+          type: string
+          example: '101'
+        title:
+          type: string
+          example: Inception
+        director:
+          type: string
+          example: Christopher Nolan
+        genre:
+          type: string
+          example: Science Fiction
+        releaseYear:
+          type: integer
+          example: 2010
+        rating:
+          type: number
+          minimum: 0
+          maximum: 10
+          example: 8.8
+
+    MovieInput:
+      type: object
+      required: [title, director, genre, releaseYear, rating]
+      properties:
+        title: { type: string, minLength: 1, example: The Matrix }
+        director: { type: string, minLength: 1, example: The Wachowskis }
+        genre: { type: string, minLength: 1, example: Science Fiction }
+        releaseYear: { type: integer, minimum: 1888, example: 1999 }
+        rating: { type: number, minimum: 0, maximum: 10, example: 8.7 }
+
+    MoviePatch:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1 }
+        director: { type: string, minLength: 1 }
+        genre: { type: string, minLength: 1 }
+        releaseYear: { type: integer, minimum: 1888 }
+        rating: { type: number, minimum: 0, maximum: 10 }
+
+    DeleteResult:
+      type: object
+      required: [success, message, id]
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string, example: Movie berhasil dihapus. }
+        id: { type: string, example: '101' }
+
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: Not Found }
+        message: { type: string, example: Movie tidak ditemukan. }
+
+  responses:
+    Unauthorized:
+      description: Token hilang atau tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Unauthorized
+            message: Token tidak ada atau tidak valid. Gunakan Bearer token praktikum.
+    BadRequest:
+      description: Request body tidak sesuai aturan validasi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Bad Request
+            message: "Field wajib belum diisi: director."
+    NotFound:
+      description: Data dengan ID tersebut tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Not Found
+            message: Movie tidak ditemukan.
